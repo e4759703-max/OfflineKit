@@ -24,7 +24,17 @@ jobs:
             curl -fL -o app/src/main/assets/tessdata/$l.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/$l.traineddata
           done
       - name: Build
-        run: gradle assembleDebug --no-daemon --stacktrace
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle assembleDebug --no-daemon 2>&1 | tee build.log
+      - name: Push build log on failure
+        if: failure()
+        run: |
+          git config user.name bot; git config user.email bot@x.y
+          mkdir /tmp/lg && cp build.log /tmp/lg/ && cd /tmp/lg
+          git init -q -b buildlog && git add . && git commit -qm log
+          git push -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git buildlog
       - name: Rename
         run: cp app/build/outputs/apk/debug/app-debug.apk OfflineKit.apk
       - uses: softprops/action-gh-release@v2
