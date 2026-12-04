@@ -28,13 +28,10 @@ jobs:
         run: |
           set -o pipefail
           gradle assembleDebug --no-daemon 2>&1 | tee build.log
-      - name: Push build log on failure
+      - name: Surface errors
         if: failure()
         run: |
-          git config user.name bot; git config user.email bot@x.y
-          mkdir /tmp/lg && cp build.log /tmp/lg/ && cd /tmp/lg
-          git init -q -b buildlog && git add . && git commit -qm log
-          git push -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git buildlog
+          grep -E "^e: |What went wrong|Could not|Execution failed" -A2 build.log | head -40 | while IFS= read -r l; do echo "::error::${l//%/}"; done
       - name: Rename
         run: cp app/build/outputs/apk/debug/app-debug.apk OfflineKit.apk
       - uses: softprops/action-gh-release@v2
